@@ -5,6 +5,7 @@ from pathlib import Path
 # Folders and files
 PROJECT_FOLDER = Path(__file__).resolve().parent.parent
 RAW_DATA_PATH = PROJECT_FOLDER / "data" / "raw" / "credit_risk_dataset.csv"
+MODEL_PATH = PROJECT_FOLDER / "models" / "credit_model.joblib"
 
 # The same seed gives the same results every time
 RANDOM_SEED = 42
@@ -12,6 +13,19 @@ RANDOM_SEED = 42
 # Columns
 TARGET_COLUMN = "loan_status"
 LENDER_COLUMNS = ["loan_grade", "loan_int_rate"]  # set by the lender, not used by the model
+AGE_COLUMN = "person_age"  # sensitive in lending, not used by the model
+
+# Features used by the model, with a plain name for the explanations
+FEATURE_NAMES = {
+    "person_income": "Yearly income",
+    "person_home_ownership": "Home ownership",
+    "person_emp_length": "Years in employment",
+    "loan_intent": "Loan purpose",
+    "loan_amnt": "Loan amount",
+    "loan_percent_income": "Loan as a share of income",
+    "cb_person_default_on_file": "Earlier default",
+    "cb_person_cred_hist_length": "Years of credit history",
+}
 
 # Limits used to remove impossible values
 MAX_AGE = 100
