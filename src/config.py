@@ -16,3 +16,21 @@ LENDER_COLUMNS = ["loan_grade", "loan_int_rate"]  # set by the lender, not used 
 # Limits used to remove impossible values
 MAX_AGE = 100
 MAX_EMPLOYMENT_YEARS = 60
+
+# Decision rules: below the first limit = approve, above the second = reject,
+# in between = manual review
+APPROVE_BELOW = 0.20
+REJECT_ABOVE = 0.50
+
+# Credit score: 600 points means 50 good customers for every defaulter,
+# and every 20 points more doubles these odds
+BASE_SCORE = 600
+BASE_ODDS = 50
+POINTS_TO_DOUBLE_ODDS = 20
+
+# The score formula cannot use a probability of exactly 0 or 1
+MIN_PROBABILITY = 0.01
+MAX_PROBABILITY = 0.99
+
+# Assumed share of the loan that the bank loses when a customer defaults
+LOSS_RATE = 0.45
