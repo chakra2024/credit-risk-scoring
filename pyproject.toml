@@ -1,0 +1,9 @@
+# Settings for the code style check and the tests
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["notebooks"]  # notebooks are for exploring, so only the Python files are checked
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]  # lets the tests import the src folder

@@ -1,4 +1,4 @@
- """Train the final model and save it. Run with: python -m src.train"""
+"""Train the final model and save it. Run with: python -m src.train"""
 
 import joblib
 from sklearn.ensemble import RandomForestClassifier
