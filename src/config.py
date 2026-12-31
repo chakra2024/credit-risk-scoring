@@ -6,6 +6,10 @@ from pathlib import Path
 PROJECT_FOLDER = Path(__file__).resolve().parent.parent
 RAW_DATA_PATH = PROJECT_FOLDER / "data" / "raw" / "credit_risk_dataset.csv"
 MODEL_PATH = PROJECT_FOLDER / "models" / "credit_model.joblib"
+DATABASE_PATH = PROJECT_FOLDER / "data" / "decisions.db"
+
+# Saved with every decision. Change it when a new model is trained
+MODEL_VERSION = "1.0"
 
 # The same seed gives the same results every time
 RANDOM_SEED = 42
