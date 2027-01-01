@@ -156,8 +156,14 @@ python -m src.train
 
 ## Limitations
 
+- Some defaulters look safe on paper. Of all defaulters in the test data, 54% were rejected, 22% were sent to a person for review, and 24% were approved because their predicted risk was below 20%.
 - The dataset has no dates, so the model could not be tested on later loans.
 - The data only contains loans with a known result, not applicants who were rejected.
-- The model misses about 45% of the defaulters at the 50% limit. This is why medium risks are reviewed by a person.
-- A risk of 0% does not mean that there is no risk. About 3% of the test loans with a predicted risk of 0% still defaulted.
-- This is a demo without a login. The online decision history can be lost when the app restarts.
+- This is a demo without a login, and the online decision history can be lost when the app restarts.
+
+## Future improvements
+
+- **Find more defaulters:** tune the model and choose the decision limits based on what each mistake costs the bank.
+- **Test over time:** use data with dates, to check that the model still works on later loans.
+- **Keep decisions safely:** add a login and a permanent online database.
+- **Track experiments:** use MLflow to compare model versions.
