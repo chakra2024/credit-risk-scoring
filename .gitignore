@@ -14,8 +14,9 @@ __pycache__/
 data/
 *.db
 
-# Trained models
-models/
+# Trained models, except the final model used by the online app
+models/*
+!models/credit_model.joblib
 
 # Secrets
 .env
