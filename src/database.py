@@ -30,13 +30,13 @@ def open_database():
 
 
 def save_decision(applicant, result):
-    """Save one decision as a new row."""
+    """Save one decision as a new row and return its number."""
     # Local date and time, with the time zone
     decided_at = datetime.now().astimezone().isoformat(timespec="seconds")
 
     connection = open_database()
     # The ? marks are filled with the values below, in the same order
-    connection.execute(
+    cursor = connection.execute(
         """
         INSERT INTO decisions
             (decided_at, applicant, default_probability, credit_score, decision, top_reasons, model_version)
@@ -53,7 +53,18 @@ def save_decision(applicant, result):
         ),
     )
     connection.commit()
+    decision_number = cursor.lastrowid  # the id SQLite gave to the new row
     connection.close()
+    return decision_number
+
+
+def row_to_dictionary(row):
+    """Turn one database row into a dictionary."""
+    decision = dict(row)
+    # Turn the saved text back into a dictionary and a list
+    decision["applicant"] = json.loads(decision["applicant"])
+    decision["top_reasons"] = json.loads(decision["top_reasons"])
+    return decision
 
 
 def get_recent_decisions(number_of_decisions=10):
@@ -65,12 +76,16 @@ def get_recent_decisions(number_of_decisions=10):
     ).fetchall()
     connection.close()
 
-    decisions = []
-    for row in rows:
-        decision = dict(row)
-        # Turn the saved text back into a dictionary and a list
-        decision["applicant"] = json.loads(decision["applicant"])
-        decision["top_reasons"] = json.loads(decision["top_reasons"])
-        decisions.append(decision)
+    return [row_to_dictionary(row) for row in rows]
 
-    return decisions
+
+def get_decision(decision_number):
+    """Return one decision, or None if the number does not exist."""
+    connection = open_database()
+    connection.row_factory = sqlite3.Row
+    row = connection.execute("SELECT * FROM decisions WHERE id = ?", (decision_number,)).fetchone()
+    connection.close()
+
+    if row is None:
+        return None
+    return row_to_dictionary(row)

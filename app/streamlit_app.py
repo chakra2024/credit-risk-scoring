@@ -5,15 +5,15 @@ from pathlib import Path
 
 import matplotlib
 import matplotlib.pyplot as plt
+import pandas as pd
 import streamlit as st
 
 # Let Python find the src folder, because this file is inside the app folder
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 from src import config
-from src.decision import calculate_credit_score, calculate_expected_loss, make_decision
-from src.explain import get_contributions, get_top_reasons
-from src.predict import load_model, predict_probability, prepare_applicant
+from src.database import get_decision, get_recent_decisions, save_decision
+from src.scoring import score_applicant
 
 # Draw charts as pictures only. Opening chart windows can crash a web app
 matplotlib.use("Agg")
@@ -95,24 +95,31 @@ def draw_reasons_chart(contributions):
     return figure
 
 
-def show_result(applicant):
-    """Calculate and show the full result for one applicant."""
-    saved_model = load_model()
-    features = prepare_applicant(applicant, saved_model)
-    probability = predict_probability(features, saved_model)
-    contributions = get_contributions(features, saved_model)
-    expected_loss = calculate_expected_loss(probability, applicant["loan_amnt"])
+def show_reasons(reasons):
+    """Show the top reasons as a list."""
+    st.subheader("Main reasons")
+    for reason in reasons:
+        st.write("-", reason)
 
-    show_decision(make_decision(probability))
+
+def show_new_application():
+    """First tab: score a new applicant, save the decision and show the result."""
+    applicant = show_form()
+    if applicant is None:
+        return
+
+    result, contributions = score_applicant(applicant)
+    decision_number = save_decision(applicant, result)
+
+    show_decision(result["decision"])
+    st.write(f"Saved as decision **{decision_number}**")
 
     column_1, column_2, column_3 = st.columns(3)
-    column_1.metric("Default risk", f"{probability:.0%}")
-    column_2.metric("Credit score", calculate_credit_score(probability))
-    column_3.metric("Expected loss", f"{expected_loss:,.0f}")
+    column_1.metric("Default risk", f"{result['default_probability']:.0%}")
+    column_2.metric("Credit score", result["credit_score"])
+    column_3.metric("Expected loss", f"{result['expected_loss']:,}")
 
-    st.subheader("Main reasons")
-    for reason in get_top_reasons(contributions):
-        st.write("-", reason)
+    show_reasons(result["top_reasons"])
 
     st.subheader("Effect of each detail")
     figure = draw_reasons_chart(contributions)
@@ -121,11 +128,77 @@ def show_result(applicant):
     st.caption("Compared with the average risk. Red bars raise the risk, blue bars lower it.")
 
 
+def show_recent_decisions():
+    """Show the last 10 decisions as a table."""
+    st.subheader("Last 10 decisions")
+    decisions = get_recent_decisions()
+    if not decisions:
+        st.info("No decisions saved yet.")
+        return
+
+    table_rows = []
+    for decision in decisions:
+        table_rows.append(
+            {
+                "Number": decision["id"],
+                "Time": decision["decided_at"][:16].replace("T", " "),
+                "Income": f"{decision['applicant']['person_income']:,.0f}",
+                "Loan amount": f"{decision['applicant']['loan_amnt']:,.0f}",
+                "Default risk": f"{decision['default_probability']:.0%}",
+                "Credit score": decision["credit_score"],
+                "Decision": decision["decision"].capitalize(),
+            }
+        )
+    st.dataframe(pd.DataFrame(table_rows), hide_index=True)
+
+
+def show_saved_decision(decision):
+    """Show the details of one saved decision."""
+    show_decision(decision["decision"])
+
+    column_1, column_2, column_3 = st.columns(3)
+    column_1.metric("Default risk", f"{decision['default_probability']:.0%}")
+    column_2.metric("Credit score", decision["credit_score"])
+    column_3.metric("Model version", decision["model_version"])
+
+    show_reasons(decision["top_reasons"])
+
+    st.subheader("Applicant details")
+    for feature, value in decision["applicant"].items():
+        if value is None:
+            value = "Unknown"
+        elif not isinstance(value, str):
+            value = f"{value:,.10g}"  # for example 45,000 instead of 45000.0
+        st.write(f"- {config.FEATURE_NAMES[feature]}: {value}")
+
+
+def show_past_decisions():
+    """Second tab: the last 10 decisions, and a search by decision number."""
+    show_recent_decisions()
+
+    st.subheader("Find a decision")
+    with st.form("search_form"):
+        decision_number = st.number_input("Decision number", min_value=1, step=1)
+        clicked = st.form_submit_button("Show decision")
+
+    if clicked:
+        decision = get_decision(decision_number)
+        if decision is None:
+            st.info(f"There is no decision with number {decision_number}.")
+        else:
+            show_saved_decision(decision)
+
+
 st.set_page_config(page_title="Loan Officer App", page_icon="🏦")
 st.title("Loan Officer App")
 st.write("Check the default risk of a loan application and see the reasons behind the decision.")
-st.caption("Demo project trained on a public dataset. Not for real loan decisions. Nothing you enter is saved.")
+st.caption(
+    "Demo project trained on a public dataset. Not for real loan decisions. "
+    "Please use made-up details: entries are saved and visible to other visitors."
+)
 
-applicant = show_form()
-if applicant is not None:
-    show_result(applicant)
+new_application_tab, past_decisions_tab = st.tabs(["New application", "Past decisions"])
+with new_application_tab:
+    show_new_application()
+with past_decisions_tab:
+    show_past_decisions()
