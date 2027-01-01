@@ -1,7 +1,9 @@
-"""A small model and a made-up applicant, used by several tests."""
+"""A small model, a made-up applicant and temporary files, used by several tests."""
 
+import joblib
 import pandas as pd
 
+from src import config
 from src.data import prepare_features
 from src.train import train_model
 
@@ -35,3 +37,14 @@ def make_applicant():
         "cb_person_default_on_file": "N",
         "cb_person_cred_hist_length": 4,
     }
+
+
+def use_test_files(tmp_path, monkeypatch):
+    """Use a small model and an empty database in a temporary folder, not the real files.
+
+    tmp_path and monkeypatch come from pytest: a temporary folder, and a way
+    to change a setting for one test only.
+    """
+    monkeypatch.setattr(config, "MODEL_PATH", tmp_path / "model.joblib")
+    monkeypatch.setattr(config, "DATABASE_PATH", tmp_path / "decisions.db")
+    joblib.dump(make_small_model(), config.MODEL_PATH)
